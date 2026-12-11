@@ -10,6 +10,35 @@ function renderCard(mention) {
 }
 
 describe('WebmentionsPage mention card', () => {
+  it('links to the original post alongside the author and target', () => {
+    const authorUrl = 'https://social.example/alex';
+    const postUrl = 'https://social.example/alex/post?view=thread#reply';
+    const targetUrl = 'https://example.com/post';
+    const el = renderCard({
+      source: 'https://bridge.example/mention/123',
+      data: { url: postUrl, author: { name: 'Alex', url: authorUrl } },
+      target: targetUrl,
+    });
+
+    const links = [...el.querySelectorAll('a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([authorUrl, targetUrl, postUrl]);
+    expect(links[2].textContent.trim()).toBe('View source');
+  });
+
+  it.each([undefined, 'javascript:alert(1)'])('uses the source when the post URL is %s', (url) => {
+    const source = 'http://blog.example/mention';
+    const el = renderCard({ source, data: { url }, target: 'https://example.com/post' });
+
+    expect(el.querySelector(`a[href="${source}"]`)?.textContent.trim()).toBe('View source');
+  });
+
+  it.each([undefined, '/relative/path'])('omits the source link when the source is %s', (source) => {
+    const target = 'https://example.com/post';
+    const el = renderCard({ source, target });
+
+    expect([...el.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([target]);
+  });
+
   it('shows a styled Anonymous label when the author has no name', () => {
     const el = renderCard({ data: { author: {} }, activity: { type: 'like' }, target: 'https://example.com/post' });
 
