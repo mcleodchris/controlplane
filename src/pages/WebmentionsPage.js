@@ -9,6 +9,16 @@ import { Toast } from '../components/common/Toast.js';
 import { formatRelativeTime } from '../lib/utils/dateFormat.js';
 import { html, render } from '../lib/html/html.js';
 
+function getWebUrl(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export const WebmentionsPage = {
   _unsubscribe: null,
   _page: 0,
@@ -164,6 +174,7 @@ export const WebmentionsPage = {
     const author = mention.data?.author || {};
     const activityType = mention.activity?.type || 'link';
     const date = mention.verified_date || mention.data?.published;
+    const sourceUrl = getWebUrl(mention.data?.url) ?? getWebUrl(mention.source);
 
     return html`
       <div class="card" style="padding: var(--spacing-md);">
@@ -217,11 +228,17 @@ export const WebmentionsPage = {
               </p>
             ` : ''}
 
-            <div style="font-size: var(--font-size-xs); color: var(--color-text-muted);">
-              on <a href="${mention.target}" target="_blank" rel="noopener"
-                    style="color: var(--color-primary);">
-                ${this._shortenUrl(mention.target)}
-              </a>
+            <div style="display: flex; flex-wrap: wrap; gap: 0 var(--spacing-sm); font-size: var(--font-size-xs); color: var(--color-text-muted);">
+              <span style="min-width: 0; overflow-wrap: anywhere;">
+                on <a href="${mention.target}" target="_blank" rel="noopener"
+                      style="color: var(--color-primary);">
+                  ${this._shortenUrl(mention.target)}
+                </a>
+              </span>
+              ${sourceUrl ? html`
+                <a href="${sourceUrl}" target="_blank" rel="noopener"
+                   style="color: var(--color-primary);">View source</a>
+              ` : ''}
             </div>
           </div>
         </div>
