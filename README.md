@@ -6,9 +6,35 @@ A modern, single-page web application for managing content through the Mage API.
 
 - **Hobby Tracking** - Full CRUD for hobby/miniature painting projects
 - **Photo Management** - Upload photos, browse gallery, create photo posts with AI-generated descriptions
+- **Blog posts** - Write in Markdown, manage local drafts and preview posts with the blog’s typography
 - **Note Publishing** - Quick note creation via Micropub
 - **Responsive Design** - Mobile-first, works on desktop and iOS/iPadOS Safari
 - **Dark/Light Mode** - Automatic based on system preference
+
+### Writing a blog post
+
+Open **Posts** or **Write Post** on the dashboard. Write in iA Writer Duo, use **Split** for a live preview, or use **Preview** to read the post on its own. The editor loads CodeMirror on demand. Preview uses a local adaptation of the blog’s design and Markdown extensions, with raw HTML and Eleventy templates left inert.
+
+Drafts autosave in this browser’s local storage, including across sign-outs. The most recently edited draft reopens automatically. Use **Drafts** to find or delete a post and **Download Markdown** to keep a copy with YAML front matter. Clearing site data removes drafts. Separate browsers and the iOS Home Screen app have separate libraries.
+
+Use the image button to pick an existing Mage upload, add alt text and optionally a caption. Captioned images get their own paragraph. With the cursor in the body, press **Cmd-K** to search the blog or paste a web URL. Select text first to keep it as the label. Otherwise a matching post supplies its title. Use the arrow keys and Return to choose a result.
+
+**Generate with AI** appears next to **Alt text** in the image picker and **Description** in both Post details and the publish review. You can edit a suggestion or choose **Undo** to restore your previous text. Generation never publishes a post.
+
+Generation is opt-in. For alt text, Mage sends the selected image to its configured AI provider. For a post description, Controlplane sends the current title and Markdown to Mage. Mage passes up to 512 title characters and 32,000 body characters to the provider, using the opening and ending for longer posts. Both features use Mage’s existing OpenAI configuration. Keep the API key on Mage.
+
+| Action | macOS | Windows / Linux |
+| --- | --- | --- |
+| Insert link | Cmd-K | Ctrl-K |
+| Bold or italic | Cmd-B / Cmd-I | Ctrl-B / Ctrl-I |
+| Heading level | Cmd-Option-1 to 6 | Ctrl-Alt-1 to 6 |
+| Save draft | Cmd-S | Ctrl-S |
+| Focus mode | Cmd-Shift-F | Ctrl-Shift-F |
+| Leave focus mode | Esc | Esc |
+
+Use **Post details** to change the title, comma-separated tags, optional description or date. The post ID is automatic. The title determines the URL. The date defaults to publication time and a custom date is metadata only. **Publish** opens a review step. **Publish post** sends the post to Mage, which creates the Markdown file immediately. Controlplane removes the submitted draft once Mage confirms the URL.
+
+Deploy the updated Mage API before publishing from Controlplane. Configure Mage’s GitHub owner and token and set `BLOG_REPO=next.chrismcleod.dev` or use its existing `MICROPUB_REPO` if it points to the blog. The defaults are `develop` and `src/posts`. Link search uses Mage’s cached copy of the public [post archive](https://chrismcleod.dev/archive/posts.json) and falls back to the paginated blog on the earlier design.
 
 ### iOS Home Screen
 
@@ -118,11 +144,13 @@ controlplane/
 │   ├── assets/styles/      # CSS files
 │   ├── components/         # Reusable UI components
 │   │   ├── common/         # Shared components (Toast, Header, Nav)
+│   │   ├── editor/         # Blog workspace, dialogs and draft library
 │   │   ├── hobby/          # Hobby-specific components
 │   │   ├── photos/         # Photo-specific components
 │   │   └── notes/          # Note-specific components
 │   ├── lib/
 │   │   ├── api/            # API client modules
+│   │   ├── editor/         # Markdown, preview, post fields and draft storage
 │   │   ├── state/          # State management
 │   │   ├── router/         # Client-side routing
 │   │   └── utils/          # Utility functions
@@ -155,8 +183,11 @@ The app uses Bearer token authentication. On first visit:
 | `/images/list` | GET | List all images |
 | `/images/image/:index` | GET | Get image details |
 | `/micropub/media` | POST | Upload image |
-| `/micropub` | POST | Create post (note/photo) |
-| `/openai/generate-alt-text` | POST | Generate image description |
+| `/micropub` | POST | Create a note |
+| `/posts` | GET | List published blog posts for link search |
+| `/publish` | POST | Publish a blog post or photo |
+| `/openai/generate-alt-text` | POST | Suggest alt text for an image |
+| `/openai/generate-post-description` | POST | Suggest a post description from its title and Markdown |
 
 ## Browser Support
 
@@ -187,4 +218,4 @@ The app uses Bearer token authentication. On first visit:
 
 ## License
 
-ISC
+ISC. The bundled fonts have their own [licenses](public/licenses).

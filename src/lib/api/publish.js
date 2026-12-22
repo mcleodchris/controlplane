@@ -4,17 +4,7 @@
  */
 
 import { apiClient } from './client.js';
-
-/**
- * Generate a GUID for post IDs
- */
-function generateGuid() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-    const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8);
-    return v.toString(16);
-  });
-}
+import { generateGuid } from '../utils/guid.js';
 
 export const publishApi = {
   /**
@@ -52,10 +42,16 @@ export const publishApi = {
     return apiClient.post('/publish', payload);
   },
 
+  async listPosts() {
+    const { posts } = await apiClient.get('/posts');
+    return posts;
+  },
+
   /**
    * Publish a blog post
    * @param {Object} options - Blog post options
    * @param {string} options.title - Blog post title (required)
+   * @param {string} [options.description] - Search and social description
    * @param {string} options.content - Blog post content (required)
    * @param {string[]} options.tags - Array of tags
    * @param {string} options.date - ISO date string (defaults to now)
@@ -63,13 +59,13 @@ export const publishApi = {
    * @returns {Promise<Object>} - Publish response
    */
   async publishBlog(options = {}) {
-    const { title, content, tags, date, id } = options;
+    const { title, content, tags, date, id, description } = options;
 
-    if (!title) {
+    if (!title?.trim()) {
       throw new Error('Blog post title is required');
     }
 
-    if (!content) {
+    if (!content?.trim()) {
       throw new Error('Blog post content is required');
     }
 
@@ -79,7 +75,8 @@ export const publishApi = {
         frontmatter: {
           date: date || new Date().toISOString(),
           tags: tags || [],
-          title,
+          title: title.trim(),
+          ...(description && { description }),
           id: id || generateGuid(),
         },
         content,

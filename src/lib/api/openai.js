@@ -5,6 +5,11 @@
 import { apiClient } from './client.js';
 
 export const openaiApi = {
+  async generatePostDescription(title, content) {
+    const response = await apiClient.post('/openai/generate-post-description', { title, content });
+    return response?.description || '';
+  },
+
   /**
    * Generate alt text for an image
    * @param {string} imageUrl - URL of the image

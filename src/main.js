@@ -22,6 +22,7 @@ import { LoginPage } from './pages/LoginPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { HobbyPage } from './pages/HobbyPage.js';
 import { PhotosPage } from './pages/PhotosPage.js';
+import { PostsPage } from './pages/PostsPage.js';
 import { NotesPage } from './pages/NotesPage.js';
 import { WebmentionsPage } from './pages/WebmentionsPage.js';
 
@@ -45,6 +46,7 @@ async function init() {
   router.on('/hobbies', HobbyPage);
   router.on('/photos', PhotosPage);
   router.on('/notes', NotesPage);
+  router.on('/posts', PostsPage);
   router.on('/webmentions', WebmentionsPage);
 
   // Protected route middleware
