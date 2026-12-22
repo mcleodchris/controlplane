@@ -17,6 +17,8 @@ Open **Posts** or **Write Post** on the dashboard. Write in iA Writer Duo, use *
 
 Drafts autosave in this browser’s local storage, including across sign-outs. The most recently edited draft reopens automatically. Use **Drafts** to find or delete a post and **Download Markdown** to keep a copy with YAML front matter. Clearing site data removes drafts. Separate browsers and the iOS Home Screen app have separate libraries.
 
+If two tabs edit the same draft, both versions stay in **Drafts**. Each save needs temporary space for the new version before it replaces the old one. If storage fills up, open **Drafts** and delete another post to retry the save, or download your work before leaving. If your session expires during description generation, the editor saves the open form with your draft. **Cancel** discards unsubmitted changes.
+
 Use the image button to pick an existing Mage upload, add alt text and optionally a caption. Captioned images get their own paragraph. With the cursor in the body, press **Cmd-K** to search the blog or paste a web URL. Select text first to keep it as the label. Otherwise a matching post supplies its title. Use the arrow keys and Return to choose a result.
 
 **Generate with AI** appears next to **Alt text** in the image picker and **Description** in both Post details and the publish review. You can edit a suggestion or choose **Undo** to restore your previous text. Generation never publishes a post.

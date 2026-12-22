@@ -48,6 +48,13 @@ export function postDetails(root, { draft, publishing, update, onPublished }) {
   const path = form.querySelector('.writer-path');
   const error = form.querySelector('[role=alert]');
   const submit = form.querySelector('[type=submit]');
+  const fields = () => ({
+    title: title.value.trim(),
+    tags: tags.value,
+    description: description.value,
+    date: date.value ? new Date(date.value).toISOString() : '',
+  });
+  let applied = fields();
   const showPath = () => {
     const name = slug(title.value.trim());
     path.textContent = name ? `chrismcleod.dev/blog/${name}/` : '';
@@ -64,12 +71,8 @@ export function postDetails(root, { draft, publishing, update, onPublished }) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled) return;
-    const saved = update({
-      title: title.value.trim(),
-      tags: tags.value,
-      description: description.value,
-      date: date.value ? new Date(date.value).toISOString() : '',
-    });
+    applied = fields();
+    const saved = update(applied);
     if (!publishing) {
       dialog.close();
       return;
@@ -112,4 +115,12 @@ export function postDetails(root, { draft, publishing, update, onPublished }) {
       <footer><button data-action="close" class="writer-primary">Done</button></footer>
     `);
   });
+
+  // A 401 can detach the editor before the route's cleanup runs.
+  // Check dialog.open so explicit Cancel still discards the edits.
+  return () => {
+    if (!dialog.open || form.hasAttribute('aria-busy')) return;
+    const current = fields();
+    if (Object.keys(current).some(key => current[key] !== applied[key])) return current;
+  };
 }

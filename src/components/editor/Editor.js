@@ -31,6 +31,7 @@ export function openEditor(container, signal) {
   let saveTimer;
   let previewTimer;
   let previousMode;
+  let pendingDetails;
 
   function fitTitle() {
     if (!title.clientWidth) return;
@@ -142,7 +143,7 @@ export function openEditor(container, signal) {
 
   function details(publishing) {
     save();
-    postDetails(root, {
+    pendingDetails = postDetails(root, {
       draft,
       publishing,
       update(fields) {
@@ -162,7 +163,7 @@ export function openEditor(container, signal) {
   }
 
   const actions = {
-    drafts: () => { if (save()) draftLibrary(root, draft, load); },
+    drafts: () => draftLibrary(root, { current: () => draft, save, open: load }),
     new: () => { if (save()) load(newDraft()); },
     save: manualSave,
     download: () => downloadDraft(draft),
@@ -228,6 +229,11 @@ export function openEditor(container, signal) {
   }, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }, { signal });
   signal.addEventListener('abort', () => {
+    const fields = pendingDetails?.();
+    if (fields) {
+      draft = { ...draft, ...fields };
+      dirty = true;
+    }
     if (!save()) recovery = draft;
     clearTimeout(previewTimer);
     resize.disconnect();

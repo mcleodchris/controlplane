@@ -319,3 +319,94 @@ it('keeps manual post details available when there is no content to summarise', 
   submit();
   expect(listDrafts()[0].description).toBe('Starting with the summary');
 });
+
+it.each(['settings', 'publish'])('recovers %s edits if description generation signs the writer out', async action => {
+  fill('.writer-title', 'Before');
+  insert('Keep the body too');
+  click(action);
+  fill('input[name=title]', 'In progress');
+  fill('input[name=tags]', 'writing, draft');
+  fill('textarea[name=description]', 'My own summary');
+  fill('input[name=date]', '2026-12-22T13:05');
+  // Authentication replaces the layout before the router destroys the old page.
+  apiClient.post.mockImplementationOnce(async () => {
+    document.body.replaceChildren();
+    controller.abort();
+    throw new Error('Unauthorized');
+  });
+  find('.writer-generate').click();
+  await vi.waitFor(() => expect(controller.signal.aborted).toBe(true));
+  controller = new AbortController();
+  openEditor(document.body, controller.signal);
+  expect(view().state.sliceDoc()).toBe('Keep the body too');
+  expect(find('.writer-title').value).toBe('In progress');
+  expect(find('.writer-tags').value).toBe('writing, draft');
+  click('settings');
+  expect(find('textarea[name=description]').value).toBe('My own summary');
+  expect(find('input[name=date]').value).toBe('2026-12-22T13:05');
+  expect(listDrafts()).toHaveLength(1);
+  expect(apiClient.post).toHaveBeenCalledExactlyOnceWith('/openai/generate-post-description', {
+    title: 'In progress', content: 'Keep the body too',
+  });
+});
+
+it('discards explicitly cancelled form edits even if a pending request then signs the writer out', async () => {
+  fill('.writer-title', 'Original title');
+  insert('Body');
+  click('settings');
+  fill('input[name=title]', 'Discard this');
+  fill('textarea[name=description]', 'Discard this too');
+  let fail;
+  apiClient.post.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+  find('.writer-generate').click();
+  find('dialog .btn-ghost').click();
+  controller.abort();
+  fail(new Error('Unauthorized'));
+  await Promise.resolve();
+  expect(listDrafts()).toMatchObject([{ title: 'Original title', description: '', content: 'Body' }]);
+});
+
+it('allows cleanup at quota and saves the current edits before switching drafts', () => {
+  const other = saveDraft({ ...newDraft(), title: 'Keep', content: 'Another post' });
+  const old = saveDraft({ ...newDraft(), title: 'Delete' });
+  insert('First version');
+  click('save');
+  const active = listDrafts().find(item => item.content === 'First version');
+  const write = localStorage.setItem.bind(localStorage);
+  vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+    if (listDrafts().some(item => item.id === old.id)) throw new DOMException('Full', 'QuotaExceededError');
+    write(key, value);
+  });
+  insert(' plus edits');
+  click('drafts');
+  const dialog = find('.writer-library');
+  expect(dialog?.open).toBe(true);
+  expect(dialog.querySelector('[role=alert]').textContent).toContain('save');
+  const fileAction = (item, action) => dialog.querySelector(`[data-id="${item.id}"] [data-action="${action}"]`).click();
+  expect(dialog.querySelector('[aria-current=true] [data-action=delete]')).toBeNull();
+  dialog.querySelector('[data-action=new]').click();
+  fileAction(other, 'open');
+  fileAction(active, 'open');
+  expect(dialog.open).toBe(true);
+  expect(view().state.sliceDoc()).toBe('First version plus edits');
+  fileAction(old, 'delete');
+  find('dialog .btn-danger').click();
+  fileAction(other, 'open');
+  expect(dialog.open).toBe(false);
+  expect(view().state.sliceDoc()).toBe('Another post');
+  expect(listDrafts().map(item => item.content).sort()).toEqual(['Another post', 'First version plus edits']);
+  expect(find('.writer-warning').hidden).toBe(true);
+});
+
+it('keeps the in-memory text when retrying a save from the current library row', () => {
+  insert('Saved');
+  click('save');
+  insert(' and edited');
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('Full'); });
+  click('drafts');
+  expect(find('.writer-warning').hidden).toBe(false);
+  click('open');
+  expect(find('.writer-library[open]')).toBeNull();
+  expect(view().state.sliceDoc()).toBe('Saved and edited');
+  expect(listDrafts()).toMatchObject([{ content: 'Saved and edited' }]);
+});
