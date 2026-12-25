@@ -155,6 +155,30 @@ html.mobile-menu-open .app-header {
   margin-bottom: var(--spacing-md);
 }
 
+/* Bookmark form */
+#bookmark-form {
+  max-width: 700px;
+}
+
+#bookmark-form fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+#bookmark-form .form-hint {
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+#bookmark-form .form-error:empty {
+  display: none;
+}
+
+#bookmark-form a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
 /* Empty States */
 .empty-state {
   text-align: center;

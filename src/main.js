@@ -24,6 +24,7 @@ import { HobbyPage } from './pages/HobbyPage.js';
 import { PhotosPage } from './pages/PhotosPage.js';
 import { PostsPage } from './pages/PostsPage.js';
 import { NotesPage } from './pages/NotesPage.js';
+import { BookmarksPage } from './pages/BookmarksPage.js';
 import { WebmentionsPage } from './pages/WebmentionsPage.js';
 
 // Import layout components
@@ -46,6 +47,7 @@ async function init() {
   router.on('/hobbies', HobbyPage);
   router.on('/photos', PhotosPage);
   router.on('/notes', NotesPage);
+  router.on('/bookmarks', BookmarksPage);
   router.on('/posts', PostsPage);
   router.on('/webmentions', WebmentionsPage);
 

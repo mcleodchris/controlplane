@@ -8,8 +8,19 @@ A modern, single-page web application for managing content through the Mage API.
 - **Photo Management** - Upload photos, browse gallery, create photo posts with AI-generated descriptions
 - **Blog posts** - Write in Markdown, manage local drafts and preview posts with the blog’s typography
 - **Note Publishing** - Quick note creation via Micropub
+- **Bookmarks** - Publish a URL with a title, optional Markdown comment and tags
 - **Responsive Design** - Mobile-first, works on desktop and iOS/iPadOS Safari
 - **Dark/Light Mode** - Automatic based on system preference
+
+### Adding a bookmark
+
+Open **Bookmarks** in the menu or **Add Bookmark** on the dashboard. Paste the full HTTP or HTTPS URL and Mage will request the page to suggest a title. You can edit the suggestion or type your own title straight away. A late response won’t overwrite your edits. If the page is private or has no title, enter one manually.
+
+The preview below the title shows the address of the new page on your site. You can add a Markdown comment, comma-separated tags and a local publication date. The date defaults to now and does not schedule publication.
+
+Choose **Publish Bookmark** to create the Markdown file immediately. **View bookmark** opens the page once the site build finishes. If the title would reuse an existing page URL, edit the title and try again. Changing the date alone leaves the URL unchanged.
+
+Deploy the updated Mage API first. It uses the blog repository (`BLOG_REPO` or `MICROPUB_REPO`) and `BLOG_BRANCH`, which defaults to `develop`. Bookmarks go in `src/bookmarks`.
 
 ### Writing a blog post
 
@@ -185,7 +196,8 @@ The app uses Bearer token authentication. On first visit:
 | `/images/list` | GET | List all images |
 | `/images/image/:index` | GET | Get image details |
 | `/micropub/media` | POST | Upload image |
-| `/micropub` | POST | Create a note |
+| `/micropub/bookmark-title` | POST | Suggest a page title when pasting a bookmark URL |
+| `/micropub` | POST | Create a bookmark or note |
 | `/posts` | GET | List published blog posts for link search |
 | `/publish` | POST | Publish a blog post or photo |
 | `/openai/generate-alt-text` | POST | Suggest alt text for an image |

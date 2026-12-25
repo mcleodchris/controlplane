@@ -90,7 +90,12 @@ class ApiClient {
 
     // Handle 202 - Accepted (async operation)
     if (response.status === 202) {
-      const location = response.headers.get('Location');
+      let location = response.headers.get('Location');
+      // When CORS hides Location, Mage also sends the URL in its JSON body.
+      if (!location && response.headers.get('Content-Type')?.includes('application/json')) {
+        const data = await response.json().catch(() => null);
+        if (typeof data?.url === 'string') location = data.url;
+      }
       return { accepted: true, location };
     }
 
