@@ -7,6 +7,10 @@ import { apiClient } from './client.js';
 import { generateGuid } from '../utils/guid.js';
 
 export const publishApi = {
+  getBuilds(signal) {
+    return apiClient.get('/builds', { signal });
+  },
+
   /**
    * Publish a photo post
    * @param {Object} options - Photo post options

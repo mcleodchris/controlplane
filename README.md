@@ -9,8 +9,17 @@ A modern, single-page web application for managing content through the Mage API.
 - **Blog posts** - Write in Markdown, manage local drafts and preview posts with the blog’s typography
 - **Note Publishing** - Quick note creation via Micropub
 - **Bookmarks** - Publish a URL with a title, optional Markdown comment and tags
+- **Site builds** - Follow GitHub Actions deployments for the blog and photos on the dashboard
 - **Responsive Design** - Mobile-first, works on desktop and iOS/iPadOS Safari
 - **Dark/Light Mode** - Automatic based on system preference
+
+### Checking site builds
+
+Open **Dashboard → Site builds** to see the latest deployment for each site. While a build is queued or running, the previous result stays visible. Select a build number to open its run on GitHub. **Unavailable** means Mage couldn't check that site.
+
+The dashboard checks every 30 seconds, or every 15 seconds during a build. Checks pause when the tab is hidden or you leave the dashboard. **Refresh** asks Mage for the latest available results. The card shows the next check time when Mage needs to wait longer.
+
+Deploy Mage with `GET /builds` first. It uses the publishing repositories and GitHub token already configured on Mage. Public repositories can also be checked without a valid token, with a 150-second cache.
 
 ### Adding a bookmark
 
@@ -199,6 +208,7 @@ The app uses Bearer token authentication. On first visit:
 | `/micropub/bookmark-title` | POST | Suggest a page title when pasting a bookmark URL |
 | `/micropub` | POST | Create a bookmark or note |
 | `/posts` | GET | List published blog posts for link search |
+| `/builds` | GET | Check active and last completed blog and photos deployments |
 | `/publish` | POST | Publish a blog post or photo |
 | `/openai/generate-alt-text` | POST | Suggest alt text for an image |
 | `/openai/generate-post-description` | POST | Suggest a post description from its title and Markdown |
