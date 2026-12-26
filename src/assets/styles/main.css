@@ -155,6 +155,104 @@ html.mobile-menu-open .app-header {
   margin-bottom: var(--spacing-md);
 }
 
+/* Dashboard deployment status */
+.site-build {
+  padding-block: var(--spacing-md);
+}
+
+.site-build + .site-build {
+  border-top: 1px solid var(--color-border);
+}
+
+.site-build-heading,
+.build-detail,
+.build-detail a,
+.build-state {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.site-build-heading,
+.build-detail {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.site-build-heading {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.build-state {
+  background: var(--color-bg-tertiary);
+  border-radius: var(--border-radius-full);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--font-size-xs);
+}
+
+.build-state::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--state-color, var(--color-text-secondary));
+}
+
+.build-state[data-state="success"] {
+  --state-color: var(--color-success);
+  background: var(--color-success-light);
+}
+
+.build-state:is([data-state="failure"], [data-state="timed_out"], [data-state="startup_failure"]) {
+  --state-color: var(--color-error);
+  background: var(--color-error-light);
+}
+
+.build-state:is([data-state="queued"], [data-state="waiting"], [data-state="pending"], [data-state="requested"], [data-state="action_required"]) {
+  --state-color: var(--color-warning);
+  background: var(--color-warning-light);
+}
+
+.build-state[data-state="in_progress"] {
+  --state-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .build-state[data-state="in_progress"]::before {
+    background: transparent;
+    border: 2px solid var(--state-color);
+    border-right-color: transparent;
+    animation: spin 1s linear infinite;
+  }
+
+  .site-builds button:disabled svg {
+    animation: spin 1s linear infinite;
+  }
+}
+
+.build-detail {
+  margin-top: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+}
+
+.build-detail a {
+  gap: 0;
+  color: var(--color-primary-hover);
+  font-weight: var(--font-weight-medium);
+  min-height: 32px;
+}
+
+.build-detail a:hover {
+  text-decoration: underline;
+}
+
+.build-next-check {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
 /* Bookmark form */
 #bookmark-form {
   max-width: 700px;

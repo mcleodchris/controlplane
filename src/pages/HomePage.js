@@ -2,6 +2,7 @@
  * Home Page / Dashboard Component
  */
 
+import { showBuilds } from '../components/common/SiteBuilds.js';
 import { html, render } from '../lib/html/html.js';
 
 export const HomePage = {
@@ -9,11 +10,12 @@ export const HomePage = {
    * Render the home page
    */
   render(container) {
+    this.destroy();
     render(container, html`
       <div class="animate-fade-in">
         <h1 class="page-title">Dashboard</h1>
 
-        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--spacing-lg);">
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--spacing-lg);">
           <!-- Quick Actions -->
           <div class="card">
             <div class="card-header">
@@ -57,6 +59,8 @@ export const HomePage = {
             </div>
           </div>
 
+          <section class="card site-builds" aria-labelledby="site-builds-title"></section>
+
           <!-- Hobbies Summary -->
           <div class="card">
             <div class="card-header">
@@ -98,5 +102,11 @@ export const HomePage = {
         </div>
       </div>
     `);
+    this._stopBuilds = showBuilds(container.querySelector('.site-builds'));
+  },
+
+  destroy() {
+    this._stopBuilds?.();
+    this._stopBuilds = null;
   },
 };

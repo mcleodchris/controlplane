@@ -54,21 +54,25 @@ class ApiClient {
    */
   async _fetch(url, options = {}) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this._timeout);
+    const abort = () => controller.abort();
+    const timeoutId = setTimeout(abort, this._timeout);
+    const { signal } = options;
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort);
 
     try {
-      const response = await fetch(url, {
+      return await fetch(url, {
         ...options,
         signal: controller.signal,
       });
-      clearTimeout(timeoutId);
-      return response;
     } catch (error) {
-      clearTimeout(timeoutId);
-      if (error.name === 'AbortError') {
+      if (error.name === 'AbortError' && !signal?.aborted) {
         throw new ApiError('Request timeout', 0);
       }
       throw error;
+    } finally {
+      clearTimeout(timeoutId);
+      signal?.removeEventListener('abort', abort);
     }
   }
 
@@ -133,6 +137,7 @@ class ApiClient {
     const response = await this._fetch(url, {
       method: 'GET',
       headers: this._getHeaders(options.headers),
+      signal: options.signal,
     });
     return this._handleResponse(response);
   }
