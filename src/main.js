@@ -68,10 +68,11 @@ async function init() {
   });
 
   // Subscribe to auth changes to re-render layout
-  store.subscribe('auth', () => {
+  store.subscribe('auth', ({ isAuthenticated }) => {
     renderLayout(app);
     router.resetContainer(); // Clear cached container reference after layout change
-    router.navigate(store.getState().auth.isAuthenticated ? '/' : '/login');
+    const landingPage = BookmarksPage.hasInterruptedDraft ? '/bookmarks' : '/';
+    router.navigate(isAuthenticated ? landingPage : '/login');
   });
 
   // Render the app layout

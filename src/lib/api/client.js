@@ -79,7 +79,10 @@ class ApiClient {
     // Handle 401 - Unauthorized
     if (response.status === 401) {
       auth.clearToken();
-      store.setState({ auth: { isAuthenticated: false, token: null } });
+      // Concurrent failures must not tear down the login form a second time.
+      if (store.getState('auth').isAuthenticated) {
+        store.setState({ auth: { isAuthenticated: false, token: null, expired: true } });
+      }
       throw new ApiError('Unauthorized', 401);
     }
 

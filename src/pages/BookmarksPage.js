@@ -1,6 +1,7 @@
 import { micropubApi } from '../lib/api/micropub.js';
 import { slug } from '../lib/editor/post.js';
 import { html, render } from '../lib/html/html.js';
+import { store } from '../lib/state/store.js';
 
 function isWebUrl(value) {
   if (typeof value !== 'string') return false;
@@ -13,7 +14,19 @@ function isWebUrl(value) {
   }
 }
 
+let interruptedDraft;
+
 export const BookmarksPage = {
+  get hasInterruptedDraft() {
+    return Boolean(interruptedDraft);
+  },
+
+  destroy() {
+    // A 401 replaces the layout before the request's catch handler runs.
+    if (store.getState('auth').expired) interruptedDraft = this._readDraft();
+    this._readDraft = null;
+  },
+
   render(container) {
     render(container, html`
       <div class="animate-fade-in">
@@ -86,6 +99,23 @@ export const BookmarksPage = {
       error.textContent = '';
       status.textContent = '';
     };
+
+    // Read the controls directly since the fieldset is disabled during publication.
+    this._readDraft = () => ({
+      url: url.value, title: title.value, comment: comment.value,
+      tags: tags.value, date: date.value, autoTitle,
+    });
+    if (interruptedDraft) {
+      url.value = interruptedDraft.url;
+      title.value = interruptedDraft.title;
+      comment.value = interruptedDraft.comment;
+      tags.value = interruptedDraft.tags;
+      date.value = interruptedDraft.date;
+      autoTitle = interruptedDraft.autoTitle;
+      interruptedDraft = null;
+      updatePath();
+    }
+
     form.addEventListener('input', clearFeedback);
     form.addEventListener('reset', () => {
       clearFeedback();
@@ -155,7 +185,7 @@ export const BookmarksPage = {
         const result = await micropubApi.createBookmark({
           url: target,
           name,
-          content: comment.value.trim(),
+          content: comment.value.trim() ? comment.value : '',
           tags: tags.value.split(',').map(tag => tag.trim()).filter(Boolean),
           published: date.value ? new Date(date.value).toISOString() : undefined,
         });

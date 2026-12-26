@@ -124,6 +124,23 @@ it('previews the site URL and publishes a bookmark with optional fields only onc
   expect(find('#bookmark-path').textContent).toBe('');
 });
 
+it('preserves indentation and trailing whitespace in Markdown comments', async () => {
+  const content = '    # example\n    print("hello")  \n';
+  fill('comment', content);
+  form.requestSubmit();
+  await vi.waitFor(() => expect(find('[role=status] a')?.href).toBe(location));
+  expect(micropubApi.createBookmark).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ content }),
+  );
+});
+
+it('treats a whitespace-only comment as empty', async () => {
+  fill('comment', '  \n\t  ');
+  form.requestSubmit();
+  await vi.waitFor(() => expect(find('[role=status] a')?.href).toBe(location));
+  expect(micropubApi.createBookmark.mock.calls[0][0].content).toBeFalsy();
+});
+
 it.each([
   ['url', 'javascript:alert(1)'],
   ['url', 'https://user:secret@example.org'],
