@@ -79,7 +79,10 @@ class ApiClient {
     // Handle 401 - Unauthorized
     if (response.status === 401) {
       auth.clearToken();
-      store.setState({ auth: { isAuthenticated: false, token: null } });
+      // Concurrent failures must not tear down the login form a second time.
+      if (store.getState('auth').isAuthenticated) {
+        store.setState({ auth: { isAuthenticated: false, token: null, expired: true } });
+      }
       throw new ApiError('Unauthorized', 401);
     }
 
@@ -90,7 +93,12 @@ class ApiClient {
 
     // Handle 202 - Accepted (async operation)
     if (response.status === 202) {
-      const location = response.headers.get('Location');
+      let location = response.headers.get('Location');
+      // When CORS hides Location, Mage also sends the URL in its JSON body.
+      if (!location && response.headers.get('Content-Type')?.includes('application/json')) {
+        const data = await response.json().catch(() => null);
+        if (typeof data?.url === 'string') location = data.url;
+      }
       return { accepted: true, location };
     }
 
@@ -198,6 +206,8 @@ class ApiClient {
    * Check if the current token is valid
    */
   async checkAuth() {
+    if (!auth.hasToken()) return false;
+
     try {
       const response = await this.post('/authcheck');
       return response?.valid === true;

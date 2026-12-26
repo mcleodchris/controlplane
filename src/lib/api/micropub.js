@@ -30,6 +30,21 @@ export const micropubApi = {
     return apiClient.get('/micropub/media?q=last');
   },
 
+  async fetchBookmarkTitle(url) {
+    const result = await apiClient.post('/micropub/bookmark-title', { url });
+    return typeof result?.title === 'string' ? result.title.trim().replace(/\s+/g, ' ') : '';
+  },
+
+  /** Create a bookmark with the page title and optional commentary. */
+  async createBookmark({ url, name, content, tags, published }) {
+    const properties = { 'bookmark-of': [url], name: [name] };
+    if (content) properties.content = [content];
+    if (tags?.length) properties.category = tags;
+    if (published) properties.published = [published];
+
+    return apiClient.post('/micropub', { type: ['h-entry'], properties });
+  },
+
   /**
    * Create a note post
    * @param {Object} options - Note options

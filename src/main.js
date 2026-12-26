@@ -3,6 +3,7 @@
  */
 
 import './assets/styles/main.css';
+import { apiClient } from './lib/api/client.js';
 import { store } from './lib/state/store.js';
 import { router } from './lib/router/router.js';
 import { auth } from './lib/utils/auth.js';
@@ -24,6 +25,7 @@ import { HobbyPage } from './pages/HobbyPage.js';
 import { PhotosPage } from './pages/PhotosPage.js';
 import { PostsPage } from './pages/PostsPage.js';
 import { NotesPage } from './pages/NotesPage.js';
+import { BookmarksPage } from './pages/BookmarksPage.js';
 import { WebmentionsPage } from './pages/WebmentionsPage.js';
 
 // Import layout components
@@ -37,7 +39,7 @@ async function init() {
   const app = document.getElementById('app');
 
   // Check if user is authenticated
-  const isAuthenticated = await auth.checkAuth();
+  const isAuthenticated = await apiClient.checkAuth();
   store.setState({ auth: { isAuthenticated, token: auth.getToken() } });
 
   // Set up routes
@@ -46,6 +48,7 @@ async function init() {
   router.on('/hobbies', HobbyPage);
   router.on('/photos', PhotosPage);
   router.on('/notes', NotesPage);
+  router.on('/bookmarks', BookmarksPage);
   router.on('/posts', PostsPage);
   router.on('/webmentions', WebmentionsPage);
 
@@ -66,10 +69,11 @@ async function init() {
   });
 
   // Subscribe to auth changes to re-render layout
-  store.subscribe('auth', () => {
+  store.subscribe('auth', ({ isAuthenticated }) => {
     renderLayout(app);
     router.resetContainer(); // Clear cached container reference after layout change
-    router.navigate(store.getState().auth.isAuthenticated ? '/' : '/login');
+    const landingPage = BookmarksPage.hasInterruptedDraft ? '/bookmarks' : '/';
+    router.navigate(isAuthenticated ? landingPage : '/login');
   });
 
   // Render the app layout
