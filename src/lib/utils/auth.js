@@ -44,24 +44,6 @@ class Auth {
   }
 
   /**
-   * Check if the current token is valid
-   * This calls the API to verify
-   */
-  async checkAuth() {
-    if (!this.hasToken()) {
-      return false;
-    }
-
-    try {
-      // Import dynamically to avoid circular dependency
-      const { apiClient } = await import('../api/client.js');
-      return await apiClient.checkAuth();
-    } catch {
-      return false;
-    }
-  }
-
-  /**
    * Validate a token before storing
    * @param {string} token - Token to validate
    * @returns {Promise<boolean>} - True if valid

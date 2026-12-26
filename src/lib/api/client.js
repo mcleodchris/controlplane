@@ -206,6 +206,8 @@ class ApiClient {
    * Check if the current token is valid
    */
   async checkAuth() {
+    if (!auth.hasToken()) return false;
+
     try {
       const response = await this.post('/authcheck');
       return response?.valid === true;

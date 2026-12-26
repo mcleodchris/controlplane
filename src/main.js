@@ -3,6 +3,7 @@
  */
 
 import './assets/styles/main.css';
+import { apiClient } from './lib/api/client.js';
 import { store } from './lib/state/store.js';
 import { router } from './lib/router/router.js';
 import { auth } from './lib/utils/auth.js';
@@ -38,7 +39,7 @@ async function init() {
   const app = document.getElementById('app');
 
   // Check if user is authenticated
-  const isAuthenticated = await auth.checkAuth();
+  const isAuthenticated = await apiClient.checkAuth();
   store.setState({ auth: { isAuthenticated, token: auth.getToken() } });
 
   // Set up routes
