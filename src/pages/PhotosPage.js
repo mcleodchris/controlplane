@@ -3,7 +3,7 @@
  */
 
 import { store } from '../lib/state/store.js';
-import { imagesApi } from '../lib/api/images.js';
+import { bindImagePages, imagePager } from '../components/common/ImagePages.js';
 import { micropubApi } from '../lib/api/micropub.js';
 import { publishApi } from '../lib/api/publish.js';
 import { openaiApi } from '../lib/api/openai.js';
@@ -101,7 +101,7 @@ export const PhotosPage = {
           opacity: 0;
           transition: opacity var(--transition-fast);
         }
-        .photo-card:hover .photo-card-overlay {
+        .photo-card:is(:hover, :focus-visible) .photo-card-overlay {
           opacity: 1;
         }
         .drop-zone {
@@ -127,6 +127,8 @@ export const PhotosPage = {
    * Called by the router when navigating away
    */
   destroy() {
+    this._stopGallery?.();
+    this._stopGallery = null;
     this._revokePreviews();
   },
 
@@ -147,16 +149,15 @@ export const PhotosPage = {
   /**
    * Render the active tab
    */
-  async _renderTab() {
+  _renderTab() {
     const content = document.getElementById('photos-content');
     if (!content) return;
 
-    // Every tab render replaces the upload queue, so its previews are no longer shown
-    this._revokePreviews();
+    this.destroy();
 
     switch (this._activeTab) {
       case 'gallery':
-        await this._renderGallery(content);
+        this._renderGallery(content);
         break;
       case 'upload':
         this._renderUpload(content);
@@ -170,53 +171,37 @@ export const PhotosPage = {
   /**
    * Render the photo gallery
    */
-  async _renderGallery(container) {
-    render(container, LoadingSpinner.fullPage());
-
-    try {
-      const images = await imagesApi.list();
+  _renderGallery(container) {
+    render(container, html`
+      <div class="photo-grid"></div>
+      ${imagePager}
+    `);
+    const grid = container.querySelector('.photo-grid');
+    let images = [];
+    grid.addEventListener('click', event => {
+      const card = event.target.closest('.photo-card');
+      if (card) this._showPhotoDetail(images[card.dataset.index]);
+    });
+    this._stopGallery = bindImagePages(grid, page => {
+      const start = images.length;
+      images = images.concat(page);
       store.updateSlice('images', { items: images, loading: false, error: null });
-
-      if (!images || images.length === 0) {
-        render(container, html`
-          <div class="empty-state">
-            <div class="empty-state-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <path d="M21 15l-5-5L5 21"/>
-              </svg>
-            </div>
-            <h2 class="empty-state-title">No photos yet</h2>
-            <p class="empty-state-description">Upload your first photo to get started.</p>
-          </div>
-        `);
-        return;
-      }
-
-      render(container, html`
-        <div class="photo-grid">
-          ${images.map((img, index) => this._renderPhotoCard(img, index))}
-        </div>
-      `);
-
-      // Add click handlers
-      container.querySelectorAll('.photo-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const index = parseInt(card.dataset.index);
-          this._showPhotoDetail(images[index]);
-        });
-      });
-    } catch (error) {
-      console.error('Failed to load images:', error);
-      render(container, html`
+      return page.map((img, index) => this._renderPhotoCard(img, start + index));
+    }, {
+      empty: html`
         <div class="empty-state">
-          <h2 class="empty-state-title">Failed to load photos</h2>
-          <p class="empty-state-description">${error.message}</p>
-          <button class="btn btn-primary" onclick="location.reload()">Retry</button>
+          <div class="empty-state-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <path d="M21 15l-5-5L5 21"/>
+            </svg>
+          </div>
+          <h2 class="empty-state-title">No photos yet</h2>
+          <p class="empty-state-description">Upload your first photo to get started.</p>
         </div>
-      `);
-    }
+      `,
+    });
   },
 
   /**
@@ -238,16 +223,16 @@ export const PhotosPage = {
     const date = image.createdAt ? new Date(image.createdAt).toLocaleDateString() : '';
 
     return html`
-      <div class="photo-card" data-index="${index}">
+      <button type="button" class="photo-card" data-index="${index}">
         <img
           src="${src}"
           alt="${alt}"
           loading="lazy"
         />
-        <div class="photo-card-overlay">
+        <span class="photo-card-overlay">
           ${date}
-        </div>
-      </div>
+        </span>
+      </button>
     `;
   },
 

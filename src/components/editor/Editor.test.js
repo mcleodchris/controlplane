@@ -107,12 +107,51 @@ it('uses the Mage thumbnail for selection and the original with alt text and cap
   insert('By the shore.');
   click('image');
   await vi.waitFor(() => expect(find('.writer-gallery img')?.src).toBe('https://example.org/tiny.avif'));
-  expect(apiClient.get).toHaveBeenCalledWith('/images/list');
+  expect(apiClient.get).toHaveBeenCalledWith('/images/list?limit=48&offset=0', { signal: expect.any(AbortSignal) });
+  fill('[name=filter]', 'unknown');
+  expect(find('.writer-gallery img')).toBeNull();
+  fill('[name=filter]', 'FULL');
+  expect(find('.writer-gallery img').src).toBe('https://example.org/tiny.avif');
+  expect(apiClient.get).toHaveBeenCalledTimes(1);
   find('.writer-gallery button').click();
   fill('[name=alt]', 'The sea');
   fill('[name=caption]', 'Winter');
   submit();
   expect(view().state.sliceDoc()).toBe('By the shore.\n\n![The sea](https://example.org/full.png "Winter")');
+});
+
+it('searches all uploads, ignores stale results and keeps the selection when loading more', async () => {
+  const first = Promise.withResolvers();
+  apiClient.get.mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce({ images: ['https://example.org/shore.jpg'], nextOffset: 48 })
+    .mockResolvedValueOnce({ images: ['https://example.org/coast.jpg'], nextOffset: null });
+
+  click('image');
+  expect(find('[name=filter]').maxLength).toBe(200);
+  fill('[name=filter]', 'Sea');
+  fill('[name=filter]', 'Sea & sky');
+  expect(apiClient.get.mock.calls[0][1].signal.aborted).toBe(true);
+  await vi.waitFor(() => expect(find('.writer-gallery img')?.src).toBe('https://example.org/shore.jpg'));
+  expect(apiClient.get.mock.calls[1][0]).toBe('/images/list?limit=48&offset=0&q=Sea+%26+sky');
+  first.resolve({ images: ['https://example.org/stale.jpg'], nextOffset: null });
+  await first.promise;
+  const card = find('.writer-gallery button');
+  card.click();
+  fill('[name=alt]', 'Sea and sky');
+  find('.image-pager button').click();
+  await vi.waitFor(() => expect(find('.writer-gallery button:last-child img').src).toBe('https://example.org/coast.jpg'));
+  expect(apiClient.get.mock.calls[2][0]).toBe('/images/list?limit=48&offset=48&q=Sea+%26+sky');
+  expect(find('.writer-gallery').childElementCount).toBe(2);
+  expect(find('.writer-gallery [aria-pressed=true]')).toBe(card);
+  submit();
+  expect(view().state.sliceDoc()).toBe('![Sea and sky](https://example.org/shore.jpg)');
+});
+
+it('cancels the picker request on navigation', () => {
+  apiClient.get.mockReturnValueOnce(new Promise(() => {}));
+  click('image');
+  controller.abort();
+  expect(apiClient.get.mock.calls[0][1].signal.aborted).toBe(true);
 });
 
 it('only publishes on confirmation, preserves a failed draft and removes only the confirmed one', async () => {

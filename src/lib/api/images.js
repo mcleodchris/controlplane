@@ -5,11 +5,10 @@
 import { apiClient } from './client.js';
 
 export const imagesApi = {
-  /**
-   * List all images
-   */
-  async list() {
-    return apiClient.get('/images/list');
+  list({ offset, q, signal }) {
+    const params = new URLSearchParams({ limit: 48, offset });
+    if (q) params.set('q', q);
+    return apiClient.get(`/images/list?${params}`, { signal });
   },
 
   /**
