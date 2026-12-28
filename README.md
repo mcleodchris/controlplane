@@ -21,6 +21,12 @@ The dashboard checks every 30 seconds, or every 15 seconds during a build. Check
 
 Deploy Mage with `GET /builds` first. It uses the publishing repositories and GitHub token already configured on Mage. Public repositories can also be checked without a valid token, with a 150-second cache.
 
+### Browsing photos
+
+The gallery and the post editor’s image picker load up to 48 photos at a time. Choose **Load more photos** for the next page. In the picker, search by file name, date or alt text across all uploads. Loading another page keeps your selection and any edits to its alt text.
+
+Older versions of Mage return the full library in one response. The picker searches that list locally.
+
 ### Adding a bookmark
 
 Open **Bookmarks** in the menu or **Add Bookmark** on the dashboard. Paste the full HTTP or HTTPS URL and Mage will request the page to suggest a title. You can edit the suggestion or type your own title straight away. A late response won’t overwrite your edits. If the page is private or has no title, enter one manually.
@@ -202,7 +208,7 @@ The app uses Bearer token authentication. On first visit:
 | `/authcheck` | GET | Validate auth token |
 | `/hobby` | GET, POST | List/create hobbies |
 | `/hobby/:id` | PUT, DELETE | Update/delete hobby |
-| `/images/list` | GET | List all images |
+| `/images/list?limit=48&offset=0` | GET | List photos, optionally filtered by `q`. Use `nextOffset` for the next page until it is null. |
 | `/images/image/:index` | GET | Get image details |
 | `/micropub/media` | POST | Upload image |
 | `/micropub/bookmark-title` | POST | Suggest a page title when pasting a bookmark URL |

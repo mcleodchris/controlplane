@@ -134,7 +134,7 @@ export function openEditor(container, signal) {
       content: draft.content,
       onChange: content => change({ content }),
       onLink: () => insertLink(root, editor),
-      onImage: () => insertImage(root, editor),
+      onImage: () => insertImage(root, editor, signal),
     });
     source.scrollTop = preview.scrollTop = 0;
     mode(root.dataset.mode === 'preview' ? 'write' : root.dataset.mode);

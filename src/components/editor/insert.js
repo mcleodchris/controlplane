@@ -1,6 +1,6 @@
 import { openaiApi } from '../../lib/api/openai.js';
 import { aiField, bindGeneration } from './aiField.js';
-import { imagesApi } from '../../lib/api/images.js';
+import { bindImagePages, imagePager } from '../common/ImagePages.js';
 import { publishApi } from '../../lib/api/publish.js';
 import { html, render } from '../../lib/html/html.js';
 import { openDialog } from './controls.js';
@@ -123,17 +123,16 @@ function galleryImage(image) {
   const meta = image.metadata;
   const thumb = webUrl(meta?.avif?.[0]?.url || meta?.webp?.[0]?.url || meta?.jpeg?.[0]?.url);
   const name = new URL(url).pathname.split('/').pop();
-  const date = image.createdAt || image.creationDate || '';
-  return { url, thumb: thumb || url, name, alt: image.alt || '', key: `${name} ${date} ${image.alt || ''}`.toLowerCase() };
+  return { url, thumb: thumb || url, name, alt: image.alt || '' };
 }
 
-export async function insertImage(root, editor) {
+export function insertImage(root, editor, signal) {
   const dialog = openDialog(root, 'Insert image', html`
     <form>
-      <input class="form-input" type="search" name="filter" aria-label="Search uploads"
-        placeholder="Search uploads by file name or date" autofocus>
+      <input class="form-input" type="search" name="filter" maxlength="200" aria-label="Search uploads"
+        placeholder="Search by file name, date or alt text" autofocus>
       <div class="writer-gallery" role="group" aria-label="Mage uploads"></div>
-      <p role="status">Loading images…</p>
+      ${imagePager}
       ${aiField({
         name: 'alt',
         label: 'Alt text',
@@ -148,35 +147,35 @@ export async function insertImage(root, editor) {
   const { filter, alt, caption } = form.elements;
   const submit = form.querySelector('button.writer-primary');
   const gallery = dialog.querySelector('.writer-gallery');
-  const status = dialog.querySelector('[role=status]');
   const selection = editor.selection().trim();
   alt.value = selection;
   let selected;
   const resetAlt = bindGeneration(dialog, alt,
     () => openaiApi.generateAltText(selected.url), () => Boolean(selected));
-  let images;
-  try {
-    images = (await imagesApi.list()).map(galleryImage).filter(Boolean);
-  } catch {
-    status.textContent = 'Couldn’t load images from Mage. Reopen the picker to retry.';
-    return;
-  }
-  if (!dialog.open) return;
-  let matches;
-  function search() {
-    matches = images.filter(item => item.key.includes(filter.value.trim().toLowerCase()));
-    if (selected) alt.value = selection;
-    selected = null;
-    resetAlt();
-    submit.disabled = true;
-    status.textContent = !images.length ? 'Upload images in Photos first.' : matches.length ? '' : 'No matching images.';
-    render(gallery, html`${matches.map((item, i) => html`
-      <button type="button" data-index="${i}" aria-pressed="false" title="${item.name}">
+  const matches = [];
+  const stop = bindImagePages(gallery, page => {
+    const start = matches.length;
+    const items = page.map(galleryImage).filter(Boolean);
+    matches.push(...items);
+    return items.map((item, i) => html`
+      <button type="button" data-index="${start + i}" aria-pressed="false" title="${item.name}">
         <img loading="lazy" src="${item.thumb}" alt="${item.alt || item.name}">
-      </button>`)}`);
-    gallery.scrollTop = 0;
-  }
-  filter.addEventListener('input', search);
+      </button>`);
+  }, {
+    filter,
+    reset() {
+      matches.length = 0;
+      if (selected) alt.value = selection;
+      selected = null;
+      resetAlt();
+      submit.disabled = true;
+    },
+  });
+  signal.addEventListener('abort', stop, { once: true });
+  dialog.addEventListener('close', () => {
+    signal.removeEventListener('abort', stop);
+    stop();
+  }, { once: true });
   gallery.addEventListener('click', event => {
     const option = event.target.closest('[data-index]');
     if (!option || selected === matches[option.dataset.index]) return;
@@ -204,5 +203,4 @@ export async function insertImage(root, editor) {
     const suffix = !after || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
     editor.insert(prefix + markdown + suffix);
   });
-  search();
 }
